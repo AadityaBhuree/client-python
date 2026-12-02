@@ -228,6 +228,18 @@ class Mistral(BaseSDK):
             self.sdk_configuration.client.close()
         self.sdk_configuration.client = None
 
+        if (
+            self.sdk_configuration.async_client is not None
+            and not self.sdk_configuration.async_client_supplied
+        ):
+            import asyncio
+
+            try:
+                asyncio.get_running_loop()
+            except RuntimeError:
+                asyncio.run(self.sdk_configuration.async_client.aclose())
+                self.sdk_configuration.async_client = None
+
     async def __aexit__(self, exc_type, exc_val, exc_tb):
         if (
             self.sdk_configuration.async_client is not None
@@ -235,3 +247,10 @@ class Mistral(BaseSDK):
         ):
             await self.sdk_configuration.async_client.aclose()
         self.sdk_configuration.async_client = None
+
+        if (
+            self.sdk_configuration.client is not None
+            and not self.sdk_configuration.client_supplied
+        ):
+            self.sdk_configuration.client.close()
+        self.sdk_configuration.client = None
